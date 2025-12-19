@@ -8,14 +8,19 @@
 import SwiftUI
 
 struct ContentView: View {
+    @State var data: DataClass = DataClass()
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
+        TabView {
+            Tab("Journal", systemImage: "book") {
+                NavigationStack {
+                    JournalView()
+                }
+            }
+            Tab("Mood", systemImage: "person") {
+                MoodView()
+            }
+        }.tabBarMinimizeBehavior(.automatic)
+            .environment(data)
     }
 }
 
