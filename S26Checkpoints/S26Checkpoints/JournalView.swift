@@ -7,90 +7,130 @@
 
 import SwiftUI
 
-func getEmoji(mood: Int) -> String {
-    switch mood {
-    case 2: return "☹️"
-    case 3: return "😐"
-    case 4: return "🙂"
-    default:
-        if mood <= 1 {
-            return "😩"
-        } else {
-            return "😁"
+enum Mood: String, CaseIterable {
+    case terrible, bad, okay, good, excellent
+    
+    func getEmoji() -> String {
+        switch self {
+        case .terrible: return "😩"
+        case .bad: return "☹️"
+        case .okay: return "😐"
+        case .good: return "🙂"
+        case .excellent: return "😁"
+        }
+    }
+    
+    func getColor() -> Color {
+        switch self {
+        case .terrible: return .red
+        case .bad: return Color(red: 1.0, green: 0.5, blue: 0.0)
+        case .okay: return Color.yellow
+        case .good: return Color(red: 0.5, green: 1.0, blue: 0.0)
+        case .excellent: return .green
         }
     }
 }
 
-func getColor(mood: Int) -> Color {
-    switch mood {
-    case 2: return Color(red: 1.0, green: 0.5, blue: 0.0)
-    case 3: return Color.yellow
-    case 4: return Color(red: 0.5, green: 1.0, blue: 0.0)
-    default:
-        if mood <= 1 {
-            return Color.red
-        } else {
-            return Color.green
+protocol DisplayAble {
+    var date: String { get }
+    func getTitleText() -> String
+    func getMainText() -> String
+    func getColor() -> Color
+    func getEmoji() -> String
+}
+
+
+struct JournalEntry: Identifiable, DisplayAble {
+    var id: UUID = UUID()
+    var title: String
+    var text: String
+    var mood: Mood
+    var date: String
+    
+    func getColor() -> Color {
+        return mood.getColor()
+    }
+        
+    func getMainText() -> String {
+        let input = self.text
+        if input.count == 0 {
+            return "No Text Entered"
         }
+        if input.count > 100 {
+            return input.prefix(100) + "..."
+        }
+        return input
     }
+    
+    func getTitleText() -> String {
+        let input = self.title
+        if input.count == 0 {
+            return "No Text Entered"
+        }
+        if input.count > 20 {
+            return input.prefix(20) + "..."
+        }
+        return input
+    }
+        
+    func getEmoji() -> String {
+        return mood.getEmoji()
+    }
+    
+    
 }
 
-func getText(_ input: String, _ len: Int) -> String {
-    if input.count == 0 {
-        return "No Text Entered"
-    }
-    if input.count > len {
-        return input.prefix(len) + "..."
-    }
-    return input
+@Observable
+class DataClass {
+    var entries: [JournalEntry] = [
+        JournalEntry(
+            title: "Rant",
+            text: "Had a frustrating day at work, lots of small annoyances piled up. Need to vent somewhere.",
+            mood: .bad,
+            date: "December 15, 2025"
+        ),
+        JournalEntry(
+            title: "New Year Goals",
+            text: "Plan to exercise more, read at least one book per month, and be more mindful of my time. I really want to be able to get all A's this semester, no matter the cost. I would be willing to lose all of my friends to achieve this",
+            mood: .excellent,
+            date: "January 1, 2025"
+        ),
+        JournalEntry(
+            title: "Reflection About All of 2025",
+            text: "Today I felt grateful for small wins and noticed progress in personal habits. Feeling content.",
+            mood: .okay,
+            date: "December 18, 2025"
+        )
+    ]
 }
-
 
 
 struct JournalView: View {
-    var titles: [String] = ["Rant", "New Year Goals", "Reflection About All of 2025"]
-    var texts: [String] = [
-        "Had a frustrating day at work, lots of small annoyances piled up. Need to vent somewhere.",
-        "Plan to exercise more, read at least one book per month, and be more mindful of my time. I really want to be able to get all A's this semester, no matter the cost. I would be willing to lose all of my friends to achieve this",
-        "Today I felt grateful for small wins and noticed progress in personal habits. Feeling content."
-    ]
-    var moods: [Int] = [2, 5, 3]
-    var dates: [String] = ["December 15, 2025", "January 1, 2025", "December 18, 2025"]
+    @State var data: DataClass = DataClass()
+    @State var isAdding: Bool = false
     var body: some View {
+        VStack {
+            if isAdding {
+                AddingView(isAdding: $isAdding)
+            } else {
+                mainView
+            }
+        }.environment(data)
+    }
+    
+    var mainView: some View {
         VStack {
             Text("My Journal")
                 .font(.system(size: 36, weight: .semibold, design: .serif))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(titles.indices, id: \.self) { index in
-                VStack(spacing: 5) {
-                    HStack {
-                        Text(getText(titles[index], 20))
-                            .font(.system(size: 22, weight: .medium, design: .rounded))
-                        Spacer()
-                        Text(getEmoji(mood: moods[index]))
-                    }
-                    VStack {
-                        Text(getText(texts[index], 100))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .font(.system(size: 16, weight: .regular, design: .monospaced))
-                    }
-                    Text(dates[index]).font(.caption)
-                        .font(.system(size: 13, weight: .light, design: .rounded))
-                        .italic()
-                }.padding()
-                    .background {
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(getColor(mood: moods[index])  )
-                            .opacity(0.4)
-                            .shadow(color: Color.black.opacity(0.4), radius: 0, x: 1, y: 3)
-                            
-                    }
+            ForEach(data.entries, id: \.id) { entry in
+                CardView(display: entry)
             }
             Spacer()
             HStack {
                 Spacer()
                 Button(action: {
-                    print("Add new entry")
+                    isAdding.toggle()
                 }) {
                     Image(systemName: "plus")
                         .font(.title)
@@ -102,6 +142,114 @@ struct JournalView: View {
                 }
             }
         }.padding().background(Color(red: 0.98, green: 0.97, blue: 0.95))
+    }
+}
+
+struct CardView: View {
+    var display: DisplayAble
+    var body: some View {
+        VStack(spacing: 5) {
+            HStack {
+                Text(display.getTitleText())
+                    .font(.system(size: 22, weight: .medium, design: .rounded))
+                Spacer()
+                Text(display.getEmoji())
+            }
+            VStack {
+                Text(display.getMainText())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.system(size: 16, weight: .regular, design: .monospaced))
+            }
+            Text(display.date).font(.caption)
+                .font(.system(size: 13, weight: .light, design: .rounded))
+                .italic()
+        }.padding()
+            .background {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(display.getColor())
+                    .opacity(0.4)
+                    .shadow(color: Color.black.opacity(0.4), radius: 0, x: 1, y: 3)
+                    
+            }
+    }
+}
+
+struct AddingView: View {
+    @Environment(DataClass.self) var data
+    @Binding var isAdding: Bool
+    @State var title: String = ""
+    @State var text: String = ""
+    @State var date: String = ""
+    @State var mood: Mood = .okay
+    var body: some View {
+        VStack {
+            Button { isAdding.toggle()} label: {
+                Image(systemName: "chevron.left")
+                    .foregroundStyle(.black)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            Text("Log an Entry")
+                .font(.system(size: 36, weight: .semibold, design: .serif))
+            VStack(spacing: 16) {
+                TextField("Title", text: $title).padding(.leading, 5)
+                TextField("Date", text: $date).padding(.leading, 5)
+                TextEditor(text: $text)
+                MoodPicker(selectedMood: $mood)
+            }
+            .padding()
+            .background(.white)
+            .cornerRadius(16)
+            .shadow(radius: 2)
+            Button("Submit") {
+                let entry = JournalEntry(title: title, text: text, mood: mood, date: date)
+                data.entries.append(entry)
+                title = ""
+                text = ""
+                date = ""
+                isAdding.toggle()
+            }.buttonStyle(.glass).padding(.top, 20)
+        }.padding().background(Color(red: 0.98, green: 0.97, blue: 0.95))
+    }
+}
+
+struct MoodPicker: View {
+    @Binding var selectedMood: Mood
+    var body: some View {
+        HStack {
+            Button {
+                if let currentIndex = Mood.allCases.firstIndex(of: selectedMood) {
+                    let prevIndex = max(currentIndex - 1, 0)
+                    selectedMood = Mood.allCases[prevIndex]
+                }
+            } label: {
+                Image(systemName: "chevron.down")
+                    .foregroundStyle(Color.black)
+            }.padding(5).background {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(selectedMood.getColor())
+                    .opacity(0.5)
+            }
+            Spacer()
+            Text("\(selectedMood.rawValue)")
+                .bold()
+                .foregroundStyle(selectedMood.getColor())
+                .font(.title)
+            Spacer()
+            Button {
+                if let currentIndex = Mood.allCases.firstIndex(of: selectedMood) {
+                    let nextIndex = min(currentIndex + 1, Mood.allCases.count - 1)
+                    selectedMood = Mood.allCases[nextIndex]
+                }
+            } label: {
+                Image(systemName: "chevron.up")
+                    .foregroundStyle(Color.black)
+            }.padding(5).background {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(selectedMood.getColor())
+                    .opacity(0.5)
+            }
+        }
+        .padding(.horizontal)
+        
     }
 }
 
