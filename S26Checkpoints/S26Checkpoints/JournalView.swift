@@ -7,6 +7,14 @@
 
 import SwiftUI
 
+extension Date {
+    var formatted: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMMM dd, yyyy"
+        return formatter.string(from: self)
+    }
+}
+
 enum Mood: String, CaseIterable {
     case terrible, bad, okay, good, excellent
     
@@ -32,7 +40,7 @@ enum Mood: String, CaseIterable {
 }
 
 protocol DisplayAble {
-    var date: String { get }
+    var date: Date { get }
     func getTitleText() -> String
     func getMainText() -> String
     func getColor() -> Color
@@ -45,7 +53,7 @@ struct JournalEntry: Identifiable, DisplayAble {
     var title: String
     var text: String
     var mood: Mood
-    var date: String
+    var date: Date
     
     func getColor() -> Color {
         return mood.getColor()
@@ -87,21 +95,28 @@ class DataClass {
             title: "Rant",
             text: "Had a frustrating day at work, lots of small annoyances piled up. Need to vent somewhere.",
             mood: .bad,
-            date: "December 15, 2025"
+            date: Calendar.current.date(
+                from: DateComponents(year: 2025, month: 12, day: 15)
+            )!
         ),
         JournalEntry(
             title: "New Year Goals",
             text: "Plan to exercise more, read at least one book per month, and be more mindful of my time. I really want to be able to get all A's this semester, no matter the cost. I would be willing to lose all of my friends to achieve this",
             mood: .excellent,
-            date: "January 1, 2025"
+            date: Calendar.current.date(
+                from: DateComponents(year: 2025, month: 1, day: 1)
+            )!
         ),
         JournalEntry(
             title: "Reflection About All of 2025",
             text: "Today I felt grateful for small wins and noticed progress in personal habits. Feeling content.",
             mood: .okay,
-            date: "December 18, 2025"
+            date: Calendar.current.date(
+                from: DateComponents(year: 2025, month: 12, day: 18)
+            )!
         )
     ]
+
 }
 
 
@@ -160,7 +175,7 @@ struct CardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .font(.system(size: 16, weight: .regular, design: .monospaced))
             }
-            Text(display.date).font(.caption)
+            Text(display.date.formatted).font(.caption)
                 .font(.system(size: 13, weight: .light, design: .rounded))
                 .italic()
         }.padding()
@@ -179,7 +194,7 @@ struct AddingView: View {
     @Binding var isAdding: Bool
     @State var title: String = ""
     @State var text: String = ""
-    @State var date: String = ""
+    @State var date: Date = Date()
     @State var mood: Mood = .okay
     var body: some View {
         VStack {
@@ -191,7 +206,6 @@ struct AddingView: View {
                 .font(.system(size: 36, weight: .semibold, design: .serif))
             VStack(spacing: 16) {
                 TextField("Title", text: $title).padding(.leading, 5)
-                TextField("Date", text: $date).padding(.leading, 5)
                 TextEditor(text: $text)
                 MoodPicker(selectedMood: $mood)
             }
@@ -204,7 +218,6 @@ struct AddingView: View {
                 data.entries.append(entry)
                 title = ""
                 text = ""
-                date = ""
                 isAdding.toggle()
             }.buttonStyle(.glass).padding(.top, 20)
         }.padding().background(Color(red: 0.98, green: 0.97, blue: 0.95))
