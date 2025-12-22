@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State var data: DataClass = DataClass()
+    @State var data: JournalViewModel = JournalViewModel()
     var body: some View {
         TabView {
             Tab("Journal", systemImage: "book") {
@@ -17,7 +17,9 @@ struct ContentView: View {
                 }
             }
             Tab("Mood", systemImage: "person") {
-                MoodView()
+                NavigationStack {
+                    MoodView()
+                }
             }
         }.tabBarMinimizeBehavior(.automatic)
             .environment(data)

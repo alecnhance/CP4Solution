@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct AddingView: View {
-    @Environment(DataClass.self) var data
+    @Environment(JournalViewModel.self) var data
     @Environment(\.dismiss) var dismiss
     @State var title: String = ""
     @State var text: String = ""
@@ -47,7 +47,7 @@ struct AddingView: View {
 #Preview {
     struct PreviewWrapper: View {
         @State var isAdding: Bool = true
-        let data = DataClass()
+        let data = JournalViewModel()
         
         var body: some View {
             AddingView()

@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct CardView: View {
-    var display: DisplayAble
+    var display: Displayable
     var body: some View {
         VStack(spacing: 5) {
             HStack {

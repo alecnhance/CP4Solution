@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct JournalView: View {
-    @Environment(DataClass.self) var data
+    @Environment(JournalViewModel.self) var data
     @State var isAdding: Bool = false
     var body: some View {
         VStack {
@@ -21,10 +21,24 @@ struct JournalView: View {
             Text("My Journal")
                 .font(.system(size: 36, weight: .semibold, design: .serif))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(data.entries.suffix(3), id: \.id) { entry in
-                CardView(display: entry).overlay {
-                    NavigationLink(destination: AddingView(entry: entry, isUpdate: true)) {
-                        Rectangle().fill(.clear)
+            ScrollView {
+                ForEach(data.sortEntries {
+                    $0.mood.getValue() < $1.mood.getValue()
+                }, id: \.id) { entry in
+                    ZStack {
+                        CardView(display: entry)
+                            .overlay {
+                                NavigationLink(destination: AddingView(entry: entry, isUpdate: true)) {
+                                    Rectangle().fill(.clear)
+                                }
+                            }
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    data.deleteEntry(entry: entry)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                     }
                 }
             }
@@ -45,7 +59,7 @@ struct JournalView: View {
             }
         }
         .padding()
-        .background(Color(red: 0.98, green: 0.97, blue: 0.95))
+        .background(ColorScheme.color)
         
     }
 }
@@ -57,6 +71,6 @@ struct JournalView: View {
 
 
 #Preview {
-    let data = DataClass()
+    let data = JournalViewModel()
     JournalView().environment(data)
 }

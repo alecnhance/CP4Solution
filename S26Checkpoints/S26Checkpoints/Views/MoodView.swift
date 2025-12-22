@@ -8,8 +8,9 @@
 import SwiftUI
 
 struct MoodView: View {
-    @Environment(DataClass.self) var data
+    @Environment(JournalViewModel.self) var data
     @State var selectedPeriod: Period = .daily
+    @State var animate: Bool = false
     var displayMood: String {
         let mood = data.averageMood(period: selectedPeriod)
         if let unwrapped = mood {
@@ -32,10 +33,22 @@ struct MoodView: View {
                 ZStack {
                     Circle()
                         .fill(displayColor)
-                        .frame(width: geo.size.width * 0.75)
+                        .frame(width: geo.size.width * 0.7)
+                        .scaleEffect(animate ? 1.1 : 1.0)
+                        .opacity(animate ? 0.8 : 1.0)
                         .blur(radius: 15)
-                    Text(displayMood)
-                        .font(.system(size: 96, weight: .bold, design: .rounded))
+                    VStack {
+                        Text(displayMood)
+                            .font(.system(size: 96, weight: .bold, design: .rounded))
+                        Text("Click for more info!")
+                            .font(.system(size: 15, weight: .light, design: .rounded))
+                    }
+                }
+                .overlay {
+                    NavigationLink(destination: MoodGrid()) {
+                        Rectangle()
+                            .fill(.clear)
+                    }
                 }
                 .padding(.top, geo.size.height * 0.15)
 
@@ -67,12 +80,17 @@ struct MoodView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(ColorScheme.color)
+            .onAppear {
+                withAnimation(.linear(duration: 0.7).repeatForever(autoreverses: true)) {
+                    animate.toggle()
+                }
+            }
         }
     }
 
 }
 
 #Preview {
-    let data = DataClass()
+    let data = JournalViewModel()
     MoodView().environment(data)
 }
